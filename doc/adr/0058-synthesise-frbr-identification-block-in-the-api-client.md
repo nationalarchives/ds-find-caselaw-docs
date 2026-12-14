@@ -30,7 +30,7 @@ Specifically:
    - `FRBRWork/FRBRnumber` is derived from the document's `NeutralCitationNumber` identifier when present.
    - `FRBRWork/FRBRauthor` and `FRBRExpression/FRBRauthor` are derived from resolved `court` metadata (`#{court_code.lower()}`), with corresponding `<TLCOrganization>` entries ensured under `<meta>/<references>` for `tna` and the court. `FRBRManifestation/FRBRauthor` is always `#tna`.
    - `FRBRWork/FRBRcountry` will be derived from a new `geographical_jurisdiction` ISO-3166:2 field (`GB-EAW`, `GB-GBN`, or `GB-UKM`) in the `ds-caselaw-utils` court registry.
-   - `FRBRWork/FRBRdate` and `FRBRExpression/FRBRdate` are written from resolved `date` metadata, with `@name` set to `release` for press summaries (`akn:doc`), `decision` for tribunals, and `judgment` for courts.
+   - `FRBRWork/FRBRdate` and `FRBRExpression/FRBRdate` are written from the document's resolved `date` metadata, with `@name` set to `release` for press summaries (`akn:doc`), `decision` for tribunals, and `judgment` for courts. (Distinguishing between date types such as hearing vs decision/judgment dates is out of scope here and will be addressed separately.)
    - `FRBRManifestation/FRBRdate` defaults to the current UTC timestamp (`name="transform"`) where the XML of the document has changed.
 
 2. **Resolve in-body date claims from `<docDate>` rather than `FRBRdate`**:
@@ -45,6 +45,8 @@ Specifically:
 
 4. **Retire redundant FRBR URI patching helpers**:
    - Remove `Document.xml_with_correct_frbr()` and `modify_xml_live.xsl` once `Document.save()` writes canonical FRBR URIs directly.
+
+`<meta>/<lifecycle>` (`<eventRef>`) dates are out of scope for this ADR and remain unchanged.
 
 ## Consequences
 
