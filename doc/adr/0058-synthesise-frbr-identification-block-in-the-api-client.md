@@ -30,7 +30,7 @@ Specifically:
    - `FRBRWork/FRBRnumber` is derived from the document's `NeutralCitationNumber` identifier when present.
    - `FRBRWork/FRBRauthor` and `FRBRExpression/FRBRauthor` are derived from resolved `court` metadata (`#{court_code.lower()}`), with corresponding `<TLCOrganization>` entries ensured under `<meta>/<references>` for `tna` and the court. `FRBRManifestation/FRBRauthor` is always `#tna`.
    - `FRBRWork/FRBRcountry` will be derived from a new `geographical_jurisdiction` ISO-3166:2 field (`GB-EAW`, `GB-GBN`, or `GB-UKM`) in the `ds-caselaw-utils` court registry.
-   - `FRBRWork/FRBRdate` and `FRBRExpression/FRBRdate` are written from the document's resolved `date` metadata, with `@name` set to `release` for press summaries (`akn:doc`), `decision` for tribunals, and `judgment` for courts. (Distinguishing between date types such as hearing vs decision/judgment dates is out of scope here and will be addressed separately.)
+   - `FRBRWork/FRBRdate` and `FRBRExpression/FRBRdate` are written from the document's resolved `date` metadata, with `@name` set to `release` for press summaries (`akn:doc`), `decision` for tribunals, and `judgment` for courts. Distinguishing between date types (for example hearing dates versus decision or judgment dates) is out of scope for this ADR and will be the subject of a separate ADR.
    - `FRBRManifestation/FRBRdate` defaults to the current UTC timestamp (`name="transform"`) where the XML of the document has changed.
 
 2. **Resolve in-body date claims from `<docDate>` rather than `FRBRdate`**:
@@ -56,3 +56,4 @@ Specifically:
 - `ds-caselaw-utils` must be updated to carry `geographical_jurisdiction` on every court before `FRBRcountry` can be populated automatically.
 - Existing documents that only have `FRBRdate` and no `<docDate>` (for example stubs or legacy fixtures) will have no in-body date claim unless a structured `date` claim is already stored in MarkLogic.
 - `Client.set_judgment_this_uri()` remains in place temporarily while `update_document_uri()` in `models/utilities/move.py` bypasses `Document.save()`, and can be removed once document moves go through `Document.save()`.
+- Until that separate ADR is decided, a document whose only tagged `<docDate>` is a hearing date (for example some UKFTT-TC judgments, where the parser currently writes `FRBRdate name="hearing"`) will have that date used as its in-body date claim, and `Document.save()` will label it `decision` or `judgment` rather than `hearing`.
