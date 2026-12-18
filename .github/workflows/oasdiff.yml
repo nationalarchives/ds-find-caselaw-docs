@@ -26,7 +26,7 @@ jobs:
         run: git fetch --depth=1 origin "$BASE_REF"
 
       - name: Check for breaking changes
-        uses: oasdiff/oasdiff-action/breaking@4f50425ca28af94d3ece0bd23d5a59bc321eacd8 # v0.2.4
+        uses: oasdiff/oasdiff-action/breaking@4fc02a4f34e165ff69cb89d6f3e3794f6afeeb7a # v0.2.5
         with:
           base: origin/${{ github.base_ref }}:doc/openapi/public_api.yml
           revision: HEAD:doc/openapi/public_api.yml
@@ -51,7 +51,7 @@ jobs:
         run: git fetch --depth=1 origin "$BASE_REF"
 
       - name: Post changelog comment
-        uses: oasdiff/oasdiff-action/changelog@4f50425ca28af94d3ece0bd23d5a59bc321eacd8 # v0.2.4
+        uses: oasdiff/oasdiff-action/changelog@4fc02a4f34e165ff69cb89d6f3e3794f6afeeb7a # v0.2.5
         with:
           base: origin/${{ github.base_ref }}:doc/openapi/public_api.yml
           revision: HEAD:doc/openapi/public_api.yml
