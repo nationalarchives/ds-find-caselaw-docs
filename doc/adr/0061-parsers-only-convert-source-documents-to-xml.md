@@ -502,61 +502,25 @@ derives values, and the assembler builds the output. Only one service finds each
 | Send each file to the right parser, and track batches                                            | TRE (Word only), backlog importer, Editor UI (PDFs to stubs)                                   | Each source; the bulk importer tracks batches                                            |
 | Store document and assets                                                                        | Ingester                                                                                       | Ingester, plus the source XML                                                            |
 
-### A new submission from TDR
+### A document's lifecycle
 
 ```mermaid
-sequenceDiagram
-    autonumber
-    participant TRE as TRE
-    participant P as Parser for the format
-    participant I as Ingester
-    participant ML as API client and MarkLogic
-    participant O as Orchestrator
-    participant S as Segmenter
-    participant X as Document information extractor
-    participant L as Reference linker
-    participant A as Assembler
-    participant EUI as Editor UI
-
-    rect rgb(220, 252, 231)
-    Note over TRE,ML: Ingestion
-    TRE->>P: source document + TDR metadata
-    P->>I: source XML + external claims
-    I->>ML: store original file, source XML, external claims
-    end
-
-    rect rgb(254, 243, 199)
-    Note over ML,A: Processing, independent of ingestion
-    ML-->>O: new source XML stored
-    O->>S: run on stored source XML
-    S-->>O: segmented document
-    O->>X: segmented document
-    X-->>O: annotations + document claims
-    O->>L: segmented document + extractor annotations
-    L-->>O: annotations
-    O->>ML: document claims and annotations
-    ML-->>O: resolved claims, annotations and derived values
-    O->>A: segmented document, presentation, resolved claims and annotations
-    A-->>O: LegalDocML (identification block included) and HTML
-    O->>ML: LegalDocML and HTML
-    end
-
-    rect rgb(243, 244, 246)
-    Note over ML,EUI: Editing, once processing has finished
-    ML-->>EUI: ready for review, with every claim, link and annotation
-    EUI->>ML: editor corrects metadata or a link (editor claims and annotations)
-    ML-->>O: claims or annotations changed
-    O->>ML: resolve and derive, with the API client
-    ML-->>O: resolved claims, annotations and derived values
-    O->>A: rebuild from stored inputs
-    A-->>O: LegalDocML and HTML
-    O->>ML: LegalDocML and HTML
-    EUI->>ML: editor publishes
-    end
+flowchart LR
+    START(( )) -- "parser and ingester<br/>store source XML" --> ING(["Ingested"])
+    ING -- "orchestrator<br/>starts processing" --> PROC(["Processing"])
+    PROC -- "every claim, link and<br/>annotation in place" --> READY(["Ready for review"])
+    READY -- "editor publishes" --> PUB(["Published"])
+    PROC -- "a service fails" --> FAIL(["Failed"])
+    FAIL -. "re-run from<br/>the failed service" .-> PROC
+    READY -. "editor corrects a<br/>claim or annotation" .-> PROC
+    PUB -. "a service changes,<br/>or an editor corrects" .-> PROC
 ```
 
-A PDF uploaded by an editor follows the same path, with the Editor UI in place of TRE, and so does a backlog
-document, with the bulk importer. **TRE's role shrinks to "source document in, source XML out".**
+A document exists as soon as it is ingested, whichever source it came from: TDR, an editor's upload or the
+bulk importer. **TRE's role shrinks to "source document in, source XML out".** Editors only see a document
+once processing has finished. A correction, or a change to a service, sends it back through processing,
+which rebuilds the LegalDocML and HTML; nothing edits them in place. A failure is a state editors can see,
+and processing can be re-run from the service that failed. Dashed arrows go back into processing.
 
 ### Reprocessing becomes cheap
 
