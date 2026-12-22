@@ -93,15 +93,15 @@ config:
 flowchart LR
     subgraph PARSER["Parser (in TRE), Word only"]
         direction TB
-        P1["Convert Word to XML"]
-        P2["Decide document type"]
-        P3["Decide structure<br/>header, body, levels, annexes"]
-        P4["Extract metadata<br/>cite, court, date, parties, judges"]
-        P5["Derive name and URI path"]
-        P6["Resolve external metadata<br/>passed in with the request"]
-        P9["Apply reparse overrides"]
-        P7["Mark up entities<br/>party, judge, date"]
-        P8["Link neutral citations"]
+        P1["📄 Convert Word to XML"]
+        P2["🧠 Decide document type"]
+        P3["🧠 Decide structure<br/>header, body, levels, annexes"]
+        P4["🧠 Extract metadata<br/>cite, court, date, parties, judges"]
+        P5["🧠 Derive name and URI path"]
+        P6["🧠 Resolve external metadata<br/>passed in with the request"]
+        P9["🧠 Apply reparse overrides"]
+        P7["🔗 Mark up entities<br/>party, judge, date"]
+        P8["🔗 Link neutral citations"]
         P1 ~~~ P2 ~~~ P3 ~~~ P4 ~~~ P5 ~~~ P6 ~~~ P9 ~~~ P7 ~~~ P8
     end
     STUB["Any other format:<br/>stub document, no body"]
@@ -112,19 +112,19 @@ flowchart LR
         D2["Decide when to publish,<br/>enrich or reparse"]
         D1 ~~~ D2
     end
-    C1["API client claims model<br/>editor > external > document"]
+    C1["🧠 API client claims model<br/>editor > external > document"]
     subgraph ENRICH["Enrichment engine (rule-based)"]
         direction TB
-        E6["Strip existing links"]
-        E1["Link case law citations<br/>and correct malformed ones"]
-        E2["Link legislation by title"]
-        E3["Expand abbreviations"]
-        E4["Resolve indirect references<br/>'the 1998 Act'"]
-        E5["Link provisions 'section 6'"]
-        E7["Stamp enrichment date<br/>and engine version"]
+        E6["🔗 Strip existing links"]
+        E1["🔗 Link case law citations<br/>and correct malformed ones"]
+        E2["🔗 Link legislation by title"]
+        E3["🔗 Expand abbreviations"]
+        E4["🔗 Resolve indirect references<br/>'the 1998 Act'"]
+        E5["🔗 Link provisions 'section 6'"]
+        E7["🔗 Stamp enrichment date<br/>and engine version"]
         E6 ~~~ E1 ~~~ E2 ~~~ E3 ~~~ E4 ~~~ E5 ~~~ E7
     end
-    PRES["LegalDocML we publish,<br/>and HTML rendered<br/>from it with XSLT"]
+    PRES["👁️ LegalDocML we publish,<br/>and HTML rendered<br/>from it with XSLT"]
 
     PARSER -- "LegalDocML" --> ING
     STUB --> ING
@@ -146,9 +146,9 @@ flowchart LR
     class PRES output;
 ```
 
-_Green is conversion. Red is interpretation. Purple is enrichment. Blue is what we present. Nearly everything
-that decides the quality of the output is hand-written rules, inside one format's parser or an old enrichment
-engine._
+_📄 Green is conversion. 🧠 Red is interpretation. 🔗 Purple is enrichment. 👁️ Blue is what we present. Nearly
+everything that decides the quality of the output is hand-written rules, inside one format's parser or an old
+enrichment engine._
 
 ```mermaid
 ---
@@ -156,15 +156,15 @@ config:
   layout: elk
 ---
 flowchart LR
-    P6["Parser:<br/>resolve external metadata"]
-    P9["Parser:<br/>apply reparse overrides"]
-    P8["Parser:<br/>link neutral citations"]
-    P3["Parser:<br/>decide structure"]
-    C1["Claims model:<br/>resolve metadata"]
+    P6["🧠 Parser:<br/>resolve external metadata"]
+    P9["🧠 Parser:<br/>apply reparse overrides"]
+    P8["🔗 Parser:<br/>link neutral citations"]
+    P3["🧠 Parser:<br/>decide structure"]
+    C1["🧠 Claims model:<br/>resolve metadata"]
     D1["Editors:<br/>correct metadata"]
-    E1["Enrichment engine:<br/>link case law citations"]
-    ENR["Enrichment engine"]
-    XML[("LegalDocML<br/>in MarkLogic")]
+    E1["🔗 Enrichment engine:<br/>link case law citations"]
+    ENR["🔗 Enrichment engine"]
+    XML[("👁️ LegalDocML<br/>in MarkLogic")]
 
     P6 <-. "same job,<br/>different rules" .-> C1
     P8 <-. "same job,<br/>different rules" .-> E1
@@ -186,9 +186,10 @@ flowchart LR
     class XML output;
 ```
 
-_Two pairs of components do the same job with different rules. Metadata goes round a loop on reparse, and
-editors write to both the claims and the XML. The enrichment engine depends on the parser's header boundary,
-and locks editors out while it runs._
+_🧠 Red is interpretation, 🔗 purple is enrichment and 👁️ blue is what we present. Two pairs of components do
+the same job with different rules. Metadata goes round a loop on reparse, and editors write to both the claims
+and the XML. The enrichment engine depends on the parser's header boundary, and locks editors out while it
+runs._
 
 ### Problems
 
@@ -402,9 +403,9 @@ flowchart LR
     end
     subgraph READ["Read: one parser per format"]
         direction TB
-        PW["Word parser"]
-        PP["PDF parser"]
-        PN["Other formats,<br/>if needed"]
+        PW["📄 Word parser"]
+        PP["📄 PDF parser"]
+        PN["📄 Other formats,<br/>if needed"]
         PW ~~~ PP ~~~ PN
     end
     ING["Ingester"]
@@ -420,8 +421,8 @@ flowchart LR
     class ING,ML,TDR,BULK,UP other;
 ```
 
-_Ingestion. Each source sends its document to the parser for its format, and the ingester stores the result.
-Only the parsers know about formats._
+_Ingestion. 📄 Green is conversion. Each source sends its document to the parser for its format, and the
+ingester stores the result. Only the parsers know about formats._
 
 ```mermaid
 ---
@@ -430,10 +431,10 @@ config:
 ---
 flowchart LR
     SRC[("Stored<br/>source XML")]
-    ORC{{"Orchestrator"}}
-    SEG["Segmenter<br/>type, language, structure,<br/>paragraph numbers"]
-    UNDERSTAND["Document information<br/>extractor<br/>citations, court, dates,<br/>people, title, defined terms"]
-    CONNECT["Reference linker<br/>case law, legislation,<br/>Welsh and English"]
+    ORC{{"🧩 Orchestrator"}}
+    SEG["🧠 Segmenter<br/>type, language, structure,<br/>paragraph numbers"]
+    UNDERSTAND["🧠 Document information<br/>extractor<br/>citations, court, dates,<br/>people, title, defined terms"]
+    CONNECT["🔗 Reference linker<br/>case law, legislation,<br/>Welsh and English"]
     subgraph API["API client (shared library)"]
         direction TB
         CL["Resolve claims and annotations<br/>editor > external > document"]
@@ -441,9 +442,9 @@ flowchart LR
         CL ~~~ DER
     end
     EUI["Editor UI"]
-    ASM["Assembler"]
+    ASM["🧩 Assembler"]
     OUT[("LegalDocML and HTML<br/>in MarkLogic")]
-    PRES["Published LegalDocML<br/>and HTML"]
+    PRES["👁️ Published LegalDocML<br/>and HTML"]
 
     SRC -- "new source XML" --> ORC
     ORC -- "runs each step in order" --> SEG
@@ -469,11 +470,11 @@ flowchart LR
     class PRES output;
 ```
 
-_Processing. It starts from what is stored, so ingestion and processing only meet in MarkLogic. Red
-understands, purple connects, yellow assembles. The extractor runs first, then the linker, which uses the
-extractor's citation and defined-term annotations instead of finding them again. Their claims and annotations
-go to the API client with editors' own; processing resolves them and derives values, and the assembler
-builds the output. Only one service finds each kind of thing._
+_Processing. It starts from what is stored, so ingestion and processing only meet in MarkLogic. 🧠 Red
+understands, 🔗 purple connects, 🧩 yellow assembles, and 👁️ blue is what we present. The extractor runs first,
+then the linker, which uses the extractor's citation and defined-term annotations instead of finding them
+again. Their claims and annotations go to the API client with editors' own; processing resolves them and
+derives values, and the assembler builds the output. Only one service finds each kind of thing._
 
 ### Responsibilities: today and proposed
 
