@@ -268,10 +268,12 @@ Existing parts of the system change too:
   client no longer writes LegalDocML.
 - **The ingester** receives every parser's output, and allocates the document identifier (ADR 47), which is
   the document's identity from then on (ADR 60, proposed).
-- **Editors** review a document once processing has finished. They correct metadata as `editor` claims, and
-  correct links as `editor` annotations: rejecting a wrong link, changing where it points, or adding a missing
-  one. A correction never edits the XML. It triggers
-  processing, which rebuilds the LegalDocML and HTML.
+- **Editors** review a document once processing has finished. They can correct **at least everything they can
+  correct today**: adding or rejecting claims for the neutral citation, title, court, jurisdiction, date, case
+  numbers, parties, judges, categories, headnote summary and web archive link, and removing a judge found in
+  the body, which becomes rejecting an annotation. They can also correct links, as `editor` annotations:
+  rejecting a wrong link, changing where it points, or adding a missing one. A correction never edits the
+  XML. It triggers processing, which rebuilds the LegalDocML and HTML.
 - **The bulk importer** keeps everything the backlog importer does except parsing. Its values become
   `external` claims, never parser overrides, and its PDFs go to the PDF parser instead of becoming stubs.
   Categories, headnote summaries and web archive links stay `external` claims only.
@@ -312,8 +314,9 @@ ADR 60 leaves open.
 
 Processing and editors make two kinds of assertion about a document:
 
-- A **claim** is about the document as a whole, such as its court, date or title. Each field has one resolved
-  value.
+- A **claim** is about the document as a whole, such as its court, date or title. Each field resolves to one
+  value, or, for fields such as parties, judges and case numbers, a list of values, each with a stable
+  identity.
 - An **annotation** is about a span of text, such as "this span is a judge" or "this span cites
   `[2021] EWCA Civ 1308`, which is that judgment". There can be many, each anchored to a block identifier
   and a position.
@@ -322,6 +325,20 @@ Both carry a **source**, evidence, and the name and version of whatever made the
 precedence: `editor` beats `external`, which beats `document`. The source says where an assertion came from,
 not what it is about: a `document` claim was found in the document. Neither is deleted to correct it: an
 editor's version wins, or the original is rejected.
+
+**The document can be wrong, but we never change it.** A judgment may misspell a party's name, write a date
+oddly, or give a malformed citation. We can't correct the text, but we should correct the metadata. So an
+annotation records where the text is, the text **exactly as written**, and **what it refers to**, but not
+the value itself:
+
+> span "Jonh Smith", as written → is a party → refers to party 1
+>
+> party 1's name: `document` claim "Jonh Smith", then `editor` claim "John Smith", which wins
+
+An editor who corrects the name adds an `editor` claim to party 1. The annotation still points at party 1, so
+the markup survives and the text is untouched. Correcting and rejecting are different: **correcting** says
+the value is wrong but this span really is that party, so the annotation stays. **Rejecting** says it isn't a
+party at all, so the annotation goes.
 
 Services never edit each other's output. They share three contracts:
 
@@ -332,7 +349,17 @@ Services never edit each other's output. They share three contracts:
 
 The assembler builds the LegalDocML and HTML from stored inputs only: the segmented document, the source's
 presentation, and the resolved claims, annotations and derived values. It decides how overlapping spans
-nest. **Nothing edits LegalDocML or HTML in place**, so neither can drift from the claims. This keeps ADR 58's
+nest. It always writes the source's text as written, and points each annotated span at its resolved value
+using LegalDocML's `refersTo`, so a misspelt name in the text can refer to a correctly spelt one in the
+references:
+
+```xml
+<party refersTo="#party-1">Jonh Smith</party>
+...
+<TLCPerson eId="party-1" href="..." showAs="John Smith"/>
+```
+
+**Nothing edits LegalDocML or HTML in place**, so neither can drift from the claims. This keeps ADR 58's
 principle, that the identification block is built from resolved claims, but moves it to the assembler.
 
 ### Source XML
@@ -575,6 +602,9 @@ reprocessing never loses them.
 
 #### Consistent data
 
+- **The court's text stays as written, and the metadata is still right.** A mistake in the judgment stays in
+  the text, the corrected value is in the metadata, and the markup that connects them survives the
+  correction.
 - **The XML and the claims can't disagree.** LegalDocML is rebuilt, never edited, and an editor's correction
   reaches it the same way as a new extractor result.
 - **Precedence and derived values each have one home.** ADR 56's rules live only in the claims model, and
@@ -668,12 +698,16 @@ reprocessing never loses them.
 5. **Which formatting counts as presentation.** Bold, italic, underline, superscript and subscript can carry
    meaning in judgments, such as emphasis in quoted legislation or footnote markers, and AKN has elements for
    them. Should they also go in the LegalDocML?
-6. **Anchoring and storing annotations**, so they survive a segmenter change (for example, keeping the quoted
-   text and its context, as W3C Web Annotation does).
+6. **Anchoring and storing annotations, and keeping identities stable.** An annotation must survive a
+   segmenter change (for example, by keeping the quoted text and its context, as W3C Web Annotation does).
+   And when the extractor runs again and finds "Jonh Smith" again, it must attach it to the same party 1, or
+   an editor's correction stops applying. That could mean matching on the span and text, or on the
+   original value.
 7. **The source of the linker's annotations.** They come from matching against outside data, not from the
    document, so they may need their own source between `document` and `external`.
-8. **What editors can annotate.** Links first; judges, parties and defined terms could follow. When a later
-   linker version suggests a different link from one an editor rejected, the Editor UI should show it
+8. **What editors can annotate beyond today's corrections and links.** The minimum is everything editors can
+   correct today, plus links. Other markup, such as parties and defined terms in the body, could follow. When
+   a later linker version suggests a different link from one an editor rejected, the Editor UI should show it
    without applying it.
 
 ## Related
