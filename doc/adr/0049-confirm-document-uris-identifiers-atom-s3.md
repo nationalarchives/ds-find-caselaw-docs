@@ -4,7 +4,7 @@ Date: 2025-07-01
 
 ## Status
 
-Accepted
+Superseded by [ADR 60](0060-improve-uris-for-documents-and-catalogue-entries.md) (FRBR identifiers only; the Atom feed ID and S3 asset key decisions remain in force)
 
 ## Context
 
